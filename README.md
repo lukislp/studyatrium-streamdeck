@@ -2,9 +2,9 @@
 
 (formerly StudyLife)
 
-[![CI](https://github.com/lukislp/studylife-streamdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/lukislp/studylife-streamdeck/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lukislp/studylife-streamdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/lukislp/studylife-streamdeck) [![CodeQL](https://github.com/lukislp/studylife-streamdeck/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/lukislp/studylife-streamdeck/security/code-scanning)
-[![Release](https://img.shields.io/github/v/release/lukislp/studylife-streamdeck)](https://github.com/lukislp/studylife-streamdeck/releases)
-[![License: AGPL-3.0](https://img.shields.io/github/license/lukislp/studylife-streamdeck)](LICENSE)
+[![CI](https://github.com/lukislp/studyatrium-streamdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/lukislp/studyatrium-streamdeck/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lukislp/studyatrium-streamdeck/badge)](https://scorecard.dev/viewer/?uri=github.com/lukislp/studyatrium-streamdeck) [![CodeQL](https://github.com/lukislp/studyatrium-streamdeck/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/lukislp/studyatrium-streamdeck/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/lukislp/studyatrium-streamdeck)](https://github.com/lukislp/studyatrium-streamdeck/releases)
+[![License: AGPL-3.0](https://img.shields.io/github/license/lukislp/studyatrium-streamdeck)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org/)
 
 Control your [StudyAtrium](https://github.com/lukislp/studylife) focus timer, pick its preset, see
@@ -176,7 +176,7 @@ and configure each one's own settings exactly as you would standalone.
 
 This plugin does not manage StudyAtrium webhook subscriptions. A physical-button CRUD surface for
 webhook subscriptions is a poor fit for Stream Deck hardware and is deliberately scoped to
-[studylife-raycast](https://github.com/lukislp/studylife-raycast) instead, where a list UI already
+[studylife-raycast](https://github.com/lukislp/studyatrium-raycast) instead, where a list UI already
 exists for exactly that.
 
 ## Requirements
@@ -212,7 +212,7 @@ logged in at the same time.
 
 ### 2. Install the plugin
 
-Download the latest `.streamDeckPlugin` from the [Releases](https://github.com/lukislp/studylife-streamdeck/releases)
+Download the latest `.streamDeckPlugin` from the [Releases](https://github.com/lukislp/studyatrium-streamdeck/releases)
 page and double-click it; Stream Deck installs it and offers all six actions in the action list
 under the "StudyAtrium" category.
 
