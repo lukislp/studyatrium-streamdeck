@@ -28,9 +28,9 @@
     "@elgato/utils": "0.7.1"
   },
   "devDependencies": {
-    "@elgato/cli": "^1.10.6",
+    "@elgato/cli": "^1.10.7",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "fast-check": "4.11.0",
     "typescript": "^7.0.2",
