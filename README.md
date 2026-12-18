@@ -70,11 +70,13 @@ action the key is running. Focus Mode has no per-key settings of its own.
 Server 5.0.0 turned the built-in programme into a per-user copy: course ids 1-62 became ids above
 100000, writes naming an old id are refused, and archived courses refuse new sessions and notes.
 The plugin therefore checks every stored course (a key's own course and Switch Course's current
-course) against the live list before using it. A course that is gone or archived is treated as
+course) against the real course list (`GET /api/courses`, needs the `Courses.GetAll` permission)
+before using it. A course that is gone or archived is treated as
 "not set": the stored value is cleared, the Course Goal key shows its "no course" state, and you
 pick the course again. Archived courses are not offered in the dropdown, and an empty list shows a
-message instead. If the list cannot be loaded (offline), nothing is cleared, but no course id is
-sent either.
+message instead. If the list cannot be loaded (offline, or an existing connection that was never
+granted `Courses.GetAll` - disconnect and connect again to approve it), nothing is cleared, but no
+course id is sent either.
 
 ### Session booking
 
@@ -207,9 +209,10 @@ once per instance through [studylife-developers](https://github.com/lukislp/stud
 | --- | --- |
 | Client ID | `studylife-streamdeck` |
 | Redirect URIs | `http://127.0.0.1:8785/callback`, `http://127.0.0.1:8786/callback`, `http://127.0.0.1:8787/callback`, `http://127.0.0.1:8788/callback` |
-| Scopes | `TimerState.Get`, `TimerState.Save`, `Metrics.GetSummary`, `Sessions.Create`, `Sessions.GetHistory`, `Notes.Create` |
+| Scopes | `TimerState.Get`, `TimerState.Save`, `Metrics.GetSummary`, `Sessions.Create`, `Sessions.GetHistory`, `Notes.Create`, `Courses.GetAll` |
 
-`Courses.GetAll` and `CourseGoals.GetAll` are deliberately not requested: every "which course"
+`CourseGoals.GetAll` is deliberately not requested, and `Courses.GetAll` is used only to validate
+stored course ids (see "Stored courses" above), not to list courses: every "which course"
 picker in this plugin (Focus Timer, Course Goal, Quick Note, Switch Course) sources its list from
 `Metrics.GetSummary`'s `upcomingCourseGoals` instead - the same server-computed "courses you are
 currently working towards" list `studylife-vscode`'s course picker uses, capped at 5 open goals.

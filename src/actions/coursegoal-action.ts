@@ -17,7 +17,8 @@ import streamDeck, {
 import { StudyLifeApi } from "../api.js";
 import { countdownBadgeDataUri } from "../countdownBadge.js";
 import { nextCourse } from "../courseCycle.js";
-import { activeGoals, reconcileCourse } from "../courseValidity.js";
+import { getCachedCourses } from "../coursesCache.js";
+import { onlyActive, reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { courseGoalKeyTitle } from "../render.js";
 import { readSettings } from "../settings.js";
@@ -69,7 +70,10 @@ export class CourseGoalAction extends SingletonAction<CourseGoalSettings> {
     try {
       const settings = await ev.action.getSettings();
       const metrics = await getCachedMetrics(api, Date.now());
-      const goal = nextCourse(activeGoals(metrics.upcomingCourseGoals ?? []), settings.courseId);
+      const goal = nextCourse(
+        onlyActive(metrics.upcomingCourseGoals ?? [], await getCachedCourses(api, Date.now())),
+        settings.courseId,
+      );
       await ev.action.setSettings(goal === undefined ? {} : { courseId: goal.courseId });
     } catch (error) {
       streamDeck.logger.error("Course Goal: press failed", error);
@@ -95,9 +99,13 @@ export class CourseGoalAction extends SingletonAction<CourseGoalSettings> {
       const metrics = await getCachedMetrics(api, Date.now());
       // A stored id that is no longer in the live list (server 5.0.0 re-numbered the built-in
       // programme) or is archived counts as unset: clear it and show "no course set".
-      const reconciled = reconcileCourse(settings.courseId, metrics.upcomingCourseGoals);
+      const courses = await getCachedCourses(api, Date.now());
+      const reconciled = reconcileCourse(settings.courseId, courses);
       if (reconciled.stale) await target.setSettings({});
-      const goal = activeGoals(metrics.upcomingCourseGoals ?? []).find((g) => g.courseId === reconciled.courseId);
+      // Unverifiable (no course list) keeps the old behaviour: show the goal if it is in the
+      // upcoming list, never touching the stored id.
+      const shownId = courses === undefined ? settings.courseId : reconciled.courseId;
+      const goal = metrics.upcomingCourseGoals?.find((g) => g.courseId === shownId);
       await target.setTitle(
         courseGoalKeyTitle({
           connected: true,

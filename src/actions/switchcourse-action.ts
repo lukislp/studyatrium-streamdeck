@@ -15,7 +15,8 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import { StudyLifeApi } from "../api.js";
 import { nextCourse } from "../courseCycle.js";
-import { activeGoals, reconcileCourse } from "../courseValidity.js";
+import { getCachedCourses } from "../coursesCache.js";
+import { onlyActive, reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { switchCourseKeyTitle } from "../render.js";
 import { readSettings, setCurrentCourse } from "../settings.js";
@@ -51,7 +52,10 @@ export class SwitchCourseAction extends SingletonAction {
     const api = new StudyLifeApi(settings.instanceUrl, settings.apiKey);
     try {
       const metrics = await getCachedMetrics(api, Date.now());
-      const goal = nextCourse(activeGoals(metrics.upcomingCourseGoals ?? []), settings.currentCourseId);
+      const goal = nextCourse(
+        onlyActive(metrics.upcomingCourseGoals ?? [], await getCachedCourses(api, Date.now())),
+        settings.currentCourseId,
+      );
       await setCurrentCourse(goal === undefined ? undefined : { courseId: goal.courseId, courseName: goal.courseName });
       if (ev.action.isKey()) {
         await ev.action.setTitle(switchCourseKeyTitle({ connected: true, courseName: goal?.courseName }));
@@ -75,8 +79,7 @@ export class SwitchCourseAction extends SingletonAction {
       // programme; archived courses refuse writes) must not linger as the fallback course.
       try {
         const api = new StudyLifeApi(settings.instanceUrl, settings.apiKey);
-        const metrics = await getCachedMetrics(api, Date.now());
-        if (reconcileCourse(settings.currentCourseId, metrics.upcomingCourseGoals).stale) {
+        if (reconcileCourse(settings.currentCourseId, await getCachedCourses(api, Date.now())).stale) {
           await setCurrentCourse(undefined);
           courseName = undefined;
         }

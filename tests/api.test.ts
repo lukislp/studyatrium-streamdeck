@@ -71,4 +71,15 @@ describe("StudyLifeApi", () => {
     expect(url).toBe("https://studylife.example.com/api/notes");
     expect(JSON.parse(init.body as string)).toEqual({ title: "Hi", content: "Body" });
   });
+
+  it("maps GET /api/courses to course refs, keeping archivedAt", async () => {
+    const body = [{ id: 100001, name: "A", archivedAt: null }, { id: 100002, name: "B", archivedAt: "2026-12-01T00:00:00Z" }];
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+    const api = new StudyLifeApi("https://studylife.example.com", "k", fetchImpl as unknown as typeof fetch);
+    expect(await api.getCourses()).toEqual([
+      { courseId: 100001, archivedAt: null },
+      { courseId: 100002, archivedAt: "2026-12-01T00:00:00Z" },
+    ]);
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://studylife.example.com/api/courses");
+  });
 });

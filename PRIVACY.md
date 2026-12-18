@@ -15,7 +15,8 @@ so everything is kept there, in plain settings):
 - **Per-key settings** you enter in the property inspector, such as the course for a key and
   the preset text of a Quick Note key.
 
-Course ids stored there are checked against your instance's current course list when used; an
+Course ids stored there are checked against your instance's course list (read from the instance
+when needed) when used; an
 id that is no longer valid (for example after a server upgrade or an archived course) is removed
 from the settings.
 

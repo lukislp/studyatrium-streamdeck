@@ -22,6 +22,7 @@ import streamDeck, {
   WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { StudyLifeApi } from "../api.js";
+import { getCachedCourses } from "../coursesCache.js";
 import { reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { ringVisualFor, progressRingDataUri } from "../progressRing.js";
@@ -163,10 +164,9 @@ export class FocusTimerAction extends SingletonAction<FocusTimerSettings> {
     // used once the live list confirms it; a stale one is cleared (the user re-picks) and the
     // other source - or no course at all - is used instead. A list that cannot be loaded means
     // nothing is booked, exactly like "no course set" (the booking would be refused anyway).
-    const metrics = await getCachedMetrics(api, now).catch(() => undefined);
-    const live = metrics?.upcomingCourseGoals;
-    const perKey = reconcileCourse(perKeyCourseId, live);
-    const fallback = reconcileCourse(fallbackCourseId, live);
+    const courses = await getCachedCourses(api, now);
+    const perKey = reconcileCourse(perKeyCourseId, courses);
+    const fallback = reconcileCourse(fallbackCourseId, courses);
     if (perKey.stale) await target.setSettings({ ...keySettings, courseId: undefined });
     if (fallback.stale) await setCurrentCourse(undefined);
     const courseId = perKey.courseId ?? fallback.courseId;
@@ -176,7 +176,9 @@ export class FocusTimerAction extends SingletonAction<FocusTimerSettings> {
     }
     // A missing name still logs the session, just with a generic CourseName placeholder (see
     // NewSession's doc comment - the server ignores it anyway).
-    const courseName = live?.find((g) => g.courseId === courseId)?.courseName;
+    const courseName = await getCachedMetrics(api, now)
+      .then((metrics) => metrics.upcomingCourseGoals?.find((g) => g.courseId === courseId)?.courseName)
+      .catch(() => undefined);
     this.currentRun = {
       courseId,
       startedAt: now,
