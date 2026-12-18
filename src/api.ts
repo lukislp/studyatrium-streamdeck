@@ -3,12 +3,14 @@
 // having it be publicly grantable server-side), never the other way round. Modeled on
 // studylife-vscode's api.ts.
 //
-// v2 drops Courses.GetAll and CourseGoals.GetAll: "which courses to offer" now comes entirely
-// from Metrics.GetSummary's upcomingCourseGoals, the same server-computed "courses I am currently
+// v2 drops CourseGoals.GetAll: "which courses to offer" comes from Metrics.GetSummary's
+// upcomingCourseGoals (Courses.GetAll is requested only to validate stored course ids, see
+// courseValidity.ts), the same server-computed "courses I am currently
 // working towards" list studylife-vscode's panelModel.ts already uses - see that file's
 // activeGoals() doc comment for why the full course catalogue and the raw course-goals endpoint
 // are not needed here. It adds Sessions.Create, Sessions.GetHistory and Notes.Create for the run
 // -> session booking (see runLog.ts) and the Quick Note action.
+import type { CourseRef } from "./courseValidity.js";
 import { trimBase } from "./oauth.js";
 export type { TimerState } from "./timer.js";
 import type { TimerState } from "./timer.js";
@@ -117,6 +119,15 @@ export class StudyLifeApi {
       method: "PUT",
       body: JSON.stringify(state),
     });
+  }
+
+  /**
+   * The active programme's courses (`[]` with no active programme), reduced to what course
+   * validation needs. Requires the Courses.GetAll permission; see courseValidity.ts.
+   */
+  async getCourses(): Promise<CourseRef[]> {
+    const courses = await this.request<{ id: number; archivedAt?: string | null }[]>("/api/courses");
+    return courses.map((c) => ({ courseId: c.id, archivedAt: c.archivedAt ?? null }));
   }
 
   getMetricsSummary(): Promise<MetricsSummary> {
