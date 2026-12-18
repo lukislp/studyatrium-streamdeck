@@ -14,6 +14,7 @@ import { CourseGoalAction } from "./actions/coursegoal-action.js";
 import { QuickNoteAction } from "./actions/quicknote-action.js";
 import { SwitchCourseAction } from "./actions/switchcourse-action.js";
 import { FocusModeAction } from "./actions/focusmode-action.js";
+import { activeGoals } from "./courseValidity.js";
 import { getCachedMetrics } from "./metricsCache.js";
 import { clearConnection, readSettings, storeConnection } from "./settings.js";
 
@@ -136,7 +137,7 @@ async function sendCourses(): Promise<void> {
     const metrics = await getCachedMetrics(api, Date.now());
     await streamDeck.ui.sendToPropertyInspector({
       event: "courses",
-      goals: metrics.upcomingCourseGoals ?? [],
+      goals: activeGoals(metrics.upcomingCourseGoals ?? []),
       error: undefined,
     } satisfies PiCourses);
   } catch (error) {

@@ -65,6 +65,17 @@ Connect/Disconnect buttons, plus a course dropdown (Focus Timer, Course Goal, Qu
 preset-text field (Quick Note) and a default-topic field (Focus Timer), shown depending on which
 action the key is running. Focus Mode has no per-key settings of its own.
 
+### Stored courses and StudyAtrium server 5.0.0
+
+Server 5.0.0 turned the built-in programme into a per-user copy: course ids 1-62 became ids above
+100000, writes naming an old id are refused, and archived courses refuse new sessions and notes.
+The plugin therefore checks every stored course (a key's own course and Switch Course's current
+course) against the live list before using it. A course that is gone or archived is treated as
+"not set": the stored value is cleared, the Course Goal key shows its "no course" state, and you
+pick the course again. Archived courses are not offered in the dropdown, and an empty list shows a
+message instead. If the list cannot be loaded (offline), nothing is cleared, but no course id is
+sent either.
+
 ### Session booking
 
 StudyAtrium's timer carries neither a course nor a start time - starting it from a Stream Deck key

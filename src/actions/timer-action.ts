@@ -22,11 +22,12 @@ import streamDeck, {
   WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { StudyLifeApi } from "../api.js";
+import { reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { ringVisualFor, progressRingDataUri } from "../progressRing.js";
 import { timerKeyTitle } from "../render.js";
 import { buildSessionRequest, decide, type TimerRun } from "../runLog.js";
-import { readSettings } from "../settings.js";
+import { readSettings, setCurrentCourse } from "../settings.js";
 import { type TimerState, nextTapAction, phaseOf, progress, remainingMs, transition } from "../timer.js";
 
 const POLL_MS = 5_000;
@@ -108,6 +109,8 @@ export class FocusTimerAction extends SingletonAction<FocusTimerSettings> {
       if (startingFresh) {
         await this.beginRun(
           api,
+          ev.action,
+          ev.payload.settings,
           ev.payload.settings.courseId,
           settings.currentCourseId,
           ev.payload.settings.topic,
@@ -144,22 +147,36 @@ export class FocusTimerAction extends SingletonAction<FocusTimerSettings> {
    *  starts/stops, just doesn't book a session" behaviour. */
   private async beginRun(
     api: StudyLifeApi,
+    target: VisibleAction,
+    keySettings: FocusTimerSettings,
     perKeyCourseId: number | undefined,
     fallbackCourseId: number | undefined,
     perKeyTopic: string | undefined,
     current: TimerState,
     now: number,
   ): Promise<void> {
-    const courseId = perKeyCourseId ?? fallbackCourseId;
+    if (perKeyCourseId === undefined && fallbackCourseId === undefined) {
+      this.currentRun = undefined;
+      return;
+    }
+    // Server 5.0.0 refuses writes naming a re-numbered or archived course, so a stored id is only
+    // used once the live list confirms it; a stale one is cleared (the user re-picks) and the
+    // other source - or no course at all - is used instead. A list that cannot be loaded means
+    // nothing is booked, exactly like "no course set" (the booking would be refused anyway).
+    const metrics = await getCachedMetrics(api, now).catch(() => undefined);
+    const live = metrics?.upcomingCourseGoals;
+    const perKey = reconcileCourse(perKeyCourseId, live);
+    const fallback = reconcileCourse(fallbackCourseId, live);
+    if (perKey.stale) await target.setSettings({ ...keySettings, courseId: undefined });
+    if (fallback.stale) await setCurrentCourse(undefined);
+    const courseId = perKey.courseId ?? fallback.courseId;
     if (courseId === undefined) {
       this.currentRun = undefined;
       return;
     }
-    // Best-effort only: a missed course name still logs the session, just with a generic
-    // CourseName placeholder (see NewSession's doc comment - the server ignores it anyway).
-    const courseName = await getCachedMetrics(api, now)
-      .then((metrics) => metrics.upcomingCourseGoals?.find((g) => g.courseId === courseId)?.courseName)
-      .catch(() => undefined);
+    // A missing name still logs the session, just with a generic CourseName placeholder (see
+    // NewSession's doc comment - the server ignores it anyway).
+    const courseName = live?.find((g) => g.courseId === courseId)?.courseName;
     this.currentRun = {
       courseId,
       startedAt: now,

@@ -15,6 +15,10 @@ so everything is kept there, in plain settings):
 - **Per-key settings** you enter in the property inspector, such as the course for a key and
   the preset text of a Quick Note key.
 
+Course ids stored there are checked against your instance's current course list when used; an
+id that is no longer valid (for example after a server upgrade or an archived course) is removed
+from the settings.
+
 A 60-second in-memory cache of the metrics summary is kept while the plugin runs and is not
 written to disk. Problems are written at info level or above to the Stream Deck plugin log
 (error messages, such as "press failed"); the plugin has no telemetry.

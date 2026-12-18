@@ -192,17 +192,33 @@
 
       function renderCourseOptions(payload) {
         const select = document.getElementById("courseId");
-        populateCourseSelect(select, payload.goals, actionUuid !== COURSEGOAL_ACTION);
+        const offered = populateCourseSelect(select, payload.goals, actionUuid !== COURSEGOAL_ACTION);
         applySettingsToFields();
+        // A stored course the live list no longer offers (re-numbered by server 5.0.0, or
+        // archived) is dropped so the key reads as "no course set" until a new one is picked.
+        if (
+          !payload.error &&
+          currentSettings.courseId !== undefined &&
+          currentSettings.courseId !== null &&
+          select.value !== String(currentSettings.courseId)
+        ) {
+          saveSettings({ courseId: undefined });
+        }
         const errorEl = document.getElementById("courseError");
-        errorEl.textContent = payload.error || "";
-        errorEl.style.display = payload.error ? "block" : "none";
+        const message =
+          payload.error ||
+          (offered === 0
+            ? "No courses available. Choose your programme in StudyAtrium first, then reopen this panel."
+            : "");
+        errorEl.textContent = message;
+        errorEl.style.display = message ? "block" : "none";
       }
 
       function applySettingsToFields() {
         const select = document.getElementById("courseId");
         if (select && currentSettings.courseId !== undefined && currentSettings.courseId !== null) {
-          select.value = String(currentSettings.courseId);
+          const wanted = String(currentSettings.courseId);
+          if (Array.prototype.some.call(select.options, (o) => o.value === wanted)) select.value = wanted;
         }
         const content = document.getElementById("content");
         if (content && typeof currentSettings.content === "string" && content.value !== currentSettings.content) {

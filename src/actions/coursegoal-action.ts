@@ -17,6 +17,7 @@ import streamDeck, {
 import { StudyLifeApi } from "../api.js";
 import { countdownBadgeDataUri } from "../countdownBadge.js";
 import { nextCourse } from "../courseCycle.js";
+import { activeGoals, reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { courseGoalKeyTitle } from "../render.js";
 import { readSettings } from "../settings.js";
@@ -68,7 +69,7 @@ export class CourseGoalAction extends SingletonAction<CourseGoalSettings> {
     try {
       const settings = await ev.action.getSettings();
       const metrics = await getCachedMetrics(api, Date.now());
-      const goal = nextCourse(metrics.upcomingCourseGoals ?? [], settings.courseId);
+      const goal = nextCourse(activeGoals(metrics.upcomingCourseGoals ?? []), settings.courseId);
       await ev.action.setSettings(goal === undefined ? {} : { courseId: goal.courseId });
     } catch (error) {
       streamDeck.logger.error("Course Goal: press failed", error);
@@ -92,9 +93,17 @@ export class CourseGoalAction extends SingletonAction<CourseGoalSettings> {
     try {
       const settings = await target.getSettings();
       const metrics = await getCachedMetrics(api, Date.now());
-      const goal = metrics.upcomingCourseGoals?.find((g) => g.courseId === settings.courseId);
+      // A stored id that is no longer in the live list (server 5.0.0 re-numbered the built-in
+      // programme) or is archived counts as unset: clear it and show "no course set".
+      const reconciled = reconcileCourse(settings.courseId, metrics.upcomingCourseGoals);
+      if (reconciled.stale) await target.setSettings({});
+      const goal = activeGoals(metrics.upcomingCourseGoals ?? []).find((g) => g.courseId === reconciled.courseId);
       await target.setTitle(
-        courseGoalKeyTitle({ connected: true, configured: settings.courseId !== undefined, goal }),
+        courseGoalKeyTitle({
+          connected: true,
+          configured: settings.courseId !== undefined && !reconciled.stale,
+          goal,
+        }),
       );
       // Only a found, open goal has an honest daysLeft to badge - see countdownBadge.ts's file
       // header for why this is a day count, never a fabricated completion percentage. Unset or

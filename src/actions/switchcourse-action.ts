@@ -15,6 +15,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import { StudyLifeApi } from "../api.js";
 import { nextCourse } from "../courseCycle.js";
+import { activeGoals, reconcileCourse } from "../courseValidity.js";
 import { getCachedMetrics } from "../metricsCache.js";
 import { switchCourseKeyTitle } from "../render.js";
 import { readSettings, setCurrentCourse } from "../settings.js";
@@ -50,7 +51,7 @@ export class SwitchCourseAction extends SingletonAction {
     const api = new StudyLifeApi(settings.instanceUrl, settings.apiKey);
     try {
       const metrics = await getCachedMetrics(api, Date.now());
-      const goal = nextCourse(metrics.upcomingCourseGoals ?? [], settings.currentCourseId);
+      const goal = nextCourse(activeGoals(metrics.upcomingCourseGoals ?? []), settings.currentCourseId);
       await setCurrentCourse(goal === undefined ? undefined : { courseId: goal.courseId, courseName: goal.courseName });
       if (ev.action.isKey()) {
         await ev.action.setTitle(switchCourseKeyTitle({ connected: true, courseName: goal?.courseName }));
@@ -68,6 +69,21 @@ export class SwitchCourseAction extends SingletonAction {
       await target.setTitle(switchCourseKeyTitle({ connected: false }));
       return;
     }
-    await target.setTitle(switchCourseKeyTitle({ connected: true, courseName: settings.currentCourseName }));
+    let courseName = settings.currentCourseName;
+    if (settings.currentCourseId !== undefined) {
+      // A stored id the live list no longer offers (server 5.0.0 re-numbered the built-in
+      // programme; archived courses refuse writes) must not linger as the fallback course.
+      try {
+        const api = new StudyLifeApi(settings.instanceUrl, settings.apiKey);
+        const metrics = await getCachedMetrics(api, Date.now());
+        if (reconcileCourse(settings.currentCourseId, metrics.upcomingCourseGoals).stale) {
+          await setCurrentCourse(undefined);
+          courseName = undefined;
+        }
+      } catch (error) {
+        streamDeck.logger.warn("Switch Course: could not validate the current course", error);
+      }
+    }
+    await target.setTitle(switchCourseKeyTitle({ connected: true, courseName }));
   }
 }

@@ -18,7 +18,9 @@ export interface UpcomingGoal {
   courseName: string;
   targetDate: string;
   daysLeft: number;
-  [key: string]: string | number;
+  /** Set once the course is archived (server 5.0.0); archived courses refuse new sessions/notes. */
+  archivedAt?: string | null | undefined;
+  [key: string]: string | number | null | undefined;
 }
 
 export interface MetricsSummary {

@@ -8,11 +8,13 @@
  * Fills `select` with one <option> per goal, keyed by courseId, preserving whatever value was
  * already selected when possible. `allowEmpty` adds a leading "(none)" option with value "" -
  * used by Focus Timer and Quick Note, where a course is optional, but not by Course Goal, which
- * has nothing useful to show without one.
+ * has nothing useful to show without one. Archived courses (server 5.0.0: `archivedAt` set) are
+ * never offered - the server refuses new sessions/notes for them. Returns the number of courses
+ * offered so the caller can show an "no courses" message when it is 0.
  */
 // eslint-disable-next-line no-unused-vars -- called from property-inspector.html
 function populateCourseSelect(select, goals, allowEmpty) {
-  if (!select) return;
+  if (!select) return 0;
   const previousValue = select.value;
   select.innerHTML = "";
   if (allowEmpty) {
@@ -21,7 +23,10 @@ function populateCourseSelect(select, goals, allowEmpty) {
     empty.textContent = "(none)";
     select.appendChild(empty);
   }
+  let offered = 0;
   for (const goal of goals || []) {
+    if (goal.archivedAt) continue;
+    offered += 1;
     const option = document.createElement("option");
     option.value = String(goal.courseId);
     option.textContent = goal.courseName;
@@ -29,4 +34,5 @@ function populateCourseSelect(select, goals, allowEmpty) {
   }
   const stillPresent = Array.prototype.some.call(select.options, (o) => o.value === previousValue);
   if (previousValue && stillPresent) select.value = previousValue;
+  return offered;
 }
