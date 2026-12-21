@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it } from "vitest";
 import { buildConnectUrl, parseCallback, redirectUriFor, statesMatch, trimBase } from "../src/oauth.js";
 
