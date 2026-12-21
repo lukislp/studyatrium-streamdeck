@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it } from "vitest";
 import type { SessionRecord, UpcomingGoal } from "../src/api.js";
 import { berlinDayBoundsPretendUtc, berlinWallClockIso, parseNaiveBerlin } from "../src/berlinTime.js";
